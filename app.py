@@ -2,6 +2,12 @@ from flask import Flask, request, jsonify
 import yt_dlp, traceback, subprocess, time, re
 from flask import Response
 
+import os, sys, webbrowser, threading
+BASE = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(os.path.abspath(__file__))
+_qjs = os.path.join(BASE, "qjs.exe")
+_ff = os.path.join(BASE, "ffmpeg.exe")
+RUNTIMES = {"quickjs": {"path": _qjs}} if os.path.exists(_qjs) else {"node": {}}
+FFMPEG = _ff if os.path.exists(_ff) else "ffmpeg"
 app = Flask(__name__)
 
 PAGE = r"""<!doctype html>
@@ -160,7 +166,7 @@ def home():
     return PAGE
 
 def ydl_opts(extra=None):
-    o = {"quiet": True, "no_warnings": True, "js_runtimes": {"node": {}}}
+    o = {"quiet": True, "no_warnings": True, "js_runtimes": RUNTIMES}
     if extra:
         o.update(extra)
     return o
@@ -240,7 +246,7 @@ def merge():
     q = int(request.args.get("q", 720))
     v, a = pick(get_formats(vid), q, False)
     ua = (v.get("http_headers") or {}).get("User-Agent", "Mozilla/5.0")
-    cmd = ["ffmpeg", "-loglevel", "error",
+    cmd = [FFMPEG, "-loglevel", "error",
            "-user_agent", ua, "-i", v["url"],
            "-user_agent", ua, "-i", a["url"],
            "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
@@ -259,4 +265,6 @@ def merge():
     return Response(gen(), mimetype="video/mp4")
 
 if __name__ == "__main__":
+    threading.Timer(1.5, lambda: webbrowser.open("http://127.0.0.1:5000")).start()
+    print("PipeDesk running at http://127.0.0.1:5000 (close this window to quit)")
     app.run(host="127.0.0.1", port=5000, threaded=True)

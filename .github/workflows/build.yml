@@ -1,0 +1,24 @@
+name: build
+on: workflow_dispatch
+jobs:
+  win:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install flask "yt-dlp[default]" pyinstaller
+          pyinstaller --onefile --name pipedesk --collect-all yt_dlp --collect-all yt_dlp_ejs app.py
+          curl.exe -L -o ff.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          Expand-Archive ff.zip ff
+          Copy-Item (Get-ChildItem ff -Recurse -Filter ffmpeg.exe).FullName dist/
+          gh release download --repo quickjs-ng/quickjs --pattern "qjs-windows-x86_64.exe" --output dist/qjs.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PipeDesk
+          path: dist/
